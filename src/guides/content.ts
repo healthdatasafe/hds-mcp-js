@@ -329,6 +329,15 @@ through the chat (site-agents#36).
   insect 428197003, latex 1003774007 or 716184000 (no narrower scope), no-allergy-info (no
   information is not "none"), a no-known code beside an allergen coding, clinicalStatus inactive
   or resolved, verificationStatus refuted or entered-in-error.
+  Immunization (FHIR-MAPPING.md § Immunization): immunization-coded, one event per dose given.
+  content.vaccine: label { en: vaccineCode.text, else the first display }, codes: every coding
+  with a system and a code, as received, in order (version and display kept; no search_dataset,
+  no hdsId). primarySource when a boolean; lotNumber when not empty; the note texts joined by a
+  blank line as notes. Time: occurrenceDateTime at its precision, never "unknown". Not imported:
+  status other than completed (not-done, entered-in-error), isSubpotent true, any
+  modifierExtension, a no-vaccine code (SNOMED-CT 787482006, CVX 998 or 999, the IPS
+  absent-unknown system), a vaccine by text alone or with no text and no display, an
+  occurrenceString or no date. site, route, doseQuantity, protocolApplied, performer: left out.
 - C-CDA: use the LOINC, SNOMED-CT or ICD-10 codes it carries with search_items and
   search_dataset; same value, unit and date rules.
 - sourceKey from the record's own identity, the same on every run. FHIR:
