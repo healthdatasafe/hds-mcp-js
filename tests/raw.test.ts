@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { InvalidTokenError } from '@modelcontextprotocol/sdk/server/auth/errors.js';
 import { createHttpApp } from '../src/http/app.ts';
 import { pollOnPlatform, rawMode } from '../src/http/raw.ts';
+import { RAW_MCP_PURPOSE } from '../src/auth/pryvAuth.ts';
 
 const PERMS = [{ streamId: 'body', level: 'manage' as const, defaultName: 'Body' }];
 
@@ -133,7 +134,8 @@ test('raw: sign in by link, verified access, tools run as the person, disconnect
     const link = await t.tool('connect');
     assert.match(link, /https:\/\/account\.fake\.test\/auth\?key=k1/);
     assert.equal(t.p.state.authBody.requestingAppId, 'hds-mcp-raw');
-    assert.deepEqual(t.p.state.authBody.requesterDisplay, { name: 'Health Data Safe MCP (raw)' });
+    assert.deepEqual(t.p.state.authBody.requesterDisplay, { name: 'Health Data Safe MCP (raw)', purpose: RAW_MCP_PURPOSE });
+    for (const text of Object.values(RAW_MCP_PURPOSE)) assert.ok(text.length <= 140, 'purpose ≤ 140');
     assert.equal(t.p.state.authBody.credentialHandoff, 'shared-secret');
     assert.equal(t.p.state.authBody.expireAfter, 4 * 3600);
     assert.deepEqual(t.p.state.authBody.requestedPermissions, PERMS);

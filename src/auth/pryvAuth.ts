@@ -3,6 +3,16 @@ import { safeLog } from '../lib/scrubber.ts';
 import { policyFetch, UpstreamError } from '../lib/fetchPolicy.ts';
 
 export const APP_ID = 'hds-mcp';
+
+/** The purpose line the sign-in page shows under the app's name (requesterDisplay, open-pryv.io rc.94+): ≤ 140 characters. */
+export const MCP_PURPOSE = {
+  en: 'Lets an AI assistant read and add to your health data through MCP',
+  fr: 'Permet à un assistant IA de lire et d\'ajouter à vos données de santé via MCP'
+};
+export const RAW_MCP_PURPOSE = {
+  en: 'Lets an AI assistant read and add to your health data through MCP, for this assistant session only; the access expires on its own',
+  fr: 'Permet à un assistant IA de lire et d\'ajouter à vos données de santé via MCP, pour cette session seulement ; l\'accès expire de lui-même'
+};
 const POLL_INTERVAL_MS_DEFAULT = 1000;
 const POLL_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -57,7 +67,9 @@ export async function runAuthFlow (
       requestingAppId,
       requestedPermissions,
       // The name the sign-in page shows (as declared by the app) instead of the bare id (open-pryv.io rc.94+).
-      requesterDisplay: { name: requestingAppId === APP_ID ? 'Health Data Safe MCP' : 'Health Data Safe MCP (raw)' },
+      requesterDisplay: requestingAppId === APP_ID
+        ? { name: 'Health Data Safe MCP', purpose: MCP_PURPOSE }
+        : { name: 'Health Data Safe MCP (raw)', purpose: RAW_MCP_PURPOSE },
       languageCode: 'en',
       returnURL: 'self'
     })

@@ -6,7 +6,7 @@ import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { buildServer } from '../server.ts';
 import { runWithCredentials, type RequestCredentials } from '../auth/session.ts';
-import type { RequestedPermission } from '../auth/pryvAuth.ts';
+import { RAW_MCP_PURPOSE, type RequestedPermission } from '../auth/pryvAuth.ts';
 import { platformOf } from '../lib/hostPolicy.ts';
 import { safeLog } from '../lib/scrubber.ts';
 
@@ -262,7 +262,7 @@ export function rawMode (cfg: RawConfig) {
             body: JSON.stringify({
               requestingAppId: RAW_APP_ID,
               // the name the sign-in page shows (as declared by the app) instead of the bare id (open-pryv.io rc.94+)
-              requesterDisplay: { name: 'Health Data Safe MCP (raw)' },
+              requesterDisplay: { name: 'Health Data Safe MCP (raw)', purpose: RAW_MCP_PURPOSE },
               deviceName,
               requestedPermissions: permissions,
               languageCode: 'en',
