@@ -1,7 +1,8 @@
 # Shared GHCR retention workflow for HDS image-built services (plan 102, task 1.7).
 #
 # Copy into an app repo as `.github/workflows/prune-images.yml`. Per-app change: the
-# PACKAGE line. It keeps the 10 newest package versions and deletes older ones.
+# PACKAGE line. It keeps the 10 newest package versions and deletes older ones, and
+# skips with a notice when the package does not exist yet (image never pushed).
 #
 # WHY THIS IS SAFE ONLY WITH `provenance: false` IN build-image.yml: with provenance on,
 # every release is an OCI index whose image and attestation manifests are separate,
@@ -28,9 +29,28 @@ permissions:
 jobs:
   prune:
     runs-on: ubuntu-24.04
+    env:
+      PACKAGE: hds-mcp-js   # PER-APP: the repo name
     steps:
-      - uses: actions/delete-package-versions@v5
+      # A repo whose image was never pushed has no package yet: delete-package-versions
+      # would fail with "Package not found", so skip cleanly instead (bridge-chartneo).
+      - name: Check the package exists
+        id: pkg
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if out=$(gh api "orgs/${{ github.repository_owner }}/packages/container/$PACKAGE" --jq .name 2>&1); then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif echo "$out" | grep -q 'HTTP 404'; then
+            echo "::notice::no package yet, nothing to prune ($PACKAGE)"
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$out"
+            exit 1
+          fi
+      - if: steps.pkg.outputs.exists == 'true'
+        uses: actions/delete-package-versions@v5
         with:
-          package-name: hds-mcp-js   # PER-APP: the repo name
+          package-name: ${{ env.PACKAGE }}
           package-type: container
           min-versions-to-keep: 10
