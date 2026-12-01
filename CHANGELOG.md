@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Changed
+- **Prune images skips cleanly without a package**: `prune-images.yml` is synced with the dev-deploy template
+  (dev-deploy#33). It checks that the GHCR package exists first and ends green with a "no package yet" notice
+  instead of failing with "Package not found". No behaviour change while the package exists.
 - Lint toolchain: eslint 10 and neostandard 0.14.1 (dev only, no code change).
 
 ## [0.29.1] - 2026-11-27
