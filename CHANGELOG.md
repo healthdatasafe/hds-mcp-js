@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.30.2] - 2026-12-01
+
+### Added
+- The `app-export` import guide covers a FHIR `Immunization` (data-model 4.65.0, plan 133 Part C): `immunization-coded`,
+  one event per dose given, the vaccine codes as received, and what is not imported (not given, withdrawn, a dose that
+  does not count, a no-vaccine code, a vaccine by text alone, no date).
+
 ## [0.30.1] - 2026-12-01
 
 ### Added
