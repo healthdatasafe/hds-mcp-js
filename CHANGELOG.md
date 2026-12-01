@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-01
+
 ### Added
 - **The sign-in page names the MCP**: its access requests declare `requesterDisplay` ("Health Data Safe MCP", and
   "Health Data Safe MCP (raw)" for the raw endpoint), shown as self-declared instead of the bare app id
