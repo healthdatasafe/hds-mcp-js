@@ -261,6 +261,8 @@ export function rawMode (cfg: RawConfig) {
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({
               requestingAppId: RAW_APP_ID,
+              // the name the sign-in page shows (as declared by the app) instead of the bare id (open-pryv.io rc.94+)
+              requesterDisplay: { name: 'Health Data Safe MCP (raw)' },
               deviceName,
               requestedPermissions: permissions,
               languageCode: 'en',

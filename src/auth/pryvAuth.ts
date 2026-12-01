@@ -56,6 +56,8 @@ export async function runAuthFlow (
     body: JSON.stringify({
       requestingAppId,
       requestedPermissions,
+      // The name the sign-in page shows (as declared by the app) instead of the bare id (open-pryv.io rc.94+).
+      requesterDisplay: { name: requestingAppId === APP_ID ? 'Health Data Safe MCP' : 'Health Data Safe MCP (raw)' },
       languageCode: 'en',
       returnURL: 'self'
     })

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+- **The sign-in page names the MCP**: its access requests declare `requesterDisplay` ("Health Data Safe MCP", and
+  "Health Data Safe MCP (raw)" for the raw endpoint), shown as self-declared instead of the bare app id
+  (open-pryv.io 2.0.0-rc.94; older cores ignore it).
+
 ### Changed
 - **Prune images skips cleanly without a package**: `prune-images.yml` is synced with the dev-deploy template
   (dev-deploy#33). It checks that the GHCR package exists first and ends green with a "no package yet" notice
