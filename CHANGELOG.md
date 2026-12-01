@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-01
+
 ### Added
 - **A purpose under the MCP's name on the sign-in page**: `requesterDisplay.purpose` (en, fr), "Lets an AI assistant
   read and add to your health data through MCP", and for the raw endpoint the same plus "for this assistant session
