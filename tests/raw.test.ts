@@ -133,6 +133,7 @@ test('raw: sign in by link, verified access, tools run as the person, disconnect
     const link = await t.tool('connect');
     assert.match(link, /https:\/\/account\.fake\.test\/auth\?key=k1/);
     assert.equal(t.p.state.authBody.requestingAppId, 'hds-mcp-raw');
+    assert.deepEqual(t.p.state.authBody.requesterDisplay, { name: 'Health Data Safe MCP (raw)' });
     assert.equal(t.p.state.authBody.credentialHandoff, 'shared-secret');
     assert.equal(t.p.state.authBody.expireAfter, 4 * 3600);
     assert.deepEqual(t.p.state.authBody.requestedPermissions, PERMS);
