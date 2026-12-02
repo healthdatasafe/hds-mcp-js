@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.30.3] - 2026-12-02
+
+### Fixed
+- **A DNS window at startup no longer kills the HTTP MCP** (B-2026-12-01-44): the issuer's OAuth metadata is fetched
+  with retries (1 s, doubling up to 60 s, no bound), each failure logged. The server listens meanwhile: `/status`
+  answers 503 `starting` and every other route 503 with `Retry-After`, until the metadata loads; then it behaves as
+  before. On 2026-12-01 an `EAI_AGAIN` on the issuer made the process exit until Docker stopped restarting it.
+
 ## [0.30.2] - 2026-12-01
 
 ### Added
