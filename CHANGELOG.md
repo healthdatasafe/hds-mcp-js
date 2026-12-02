@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.30.4] - 2026-12-02
+
 ### Security
 
 - **Node 24.23.0 image** (from 24.22.1): base `node:24.23.0-slim`, digest-pinned, with `NODE_VERSION` moved with it. Picks up the 2026-11-11 Node security release 24.22.3 (nine High in http2 and tls, among them CVE-2026-123863 and CVE-2026-126051, a remotely reachable TLS server crash).
