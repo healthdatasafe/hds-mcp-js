@@ -39,10 +39,10 @@ env:
   # typecheck or tests need (e.g. athenahealth's pryv-saml-proxy).
   INSTALL_CMD: 'npm ci'
   # -------------------------------------------------------------------------
-  # Must match the Dockerfile's pinned base image (Node 24.22.1, 2026-10-21 security
-  # release). Images built before it ran 24.18.0, held back by nodejs/node#65446, which
-  # no longer reproduces on 24.22.1; see the Dockerfile comment.
-  NODE_VERSION: '24.22.1'
+  # Must match the Dockerfile's pinned base image (Node 24.23.0, which carries the
+  # 2026-11-11 security release 24.22.3). Images before 24.22.1 ran 24.18.0, held back by
+  # nodejs/node#65446, fixed since 24.22.1; see the Dockerfile comment.
+  NODE_VERSION: '24.23.0'
 
 jobs:
   gates:

@@ -9,9 +9,9 @@
 # ---------------------------------------------------------------------------
 # Base image is DIGEST-PINNED and must not float (see the template for why).
 # Keep NODE_VERSION in `.github/workflows/build-image.yml` equal to this version.
-# Re-pin with: docker buildx imagetools inspect node:24.22.1-slim
+# Re-pin with: docker buildx imagetools inspect node:24.23.0-slim
 # ---------------------------------------------------------------------------
-ARG NODE_IMAGE=node:24.22.1-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205
+ARG NODE_IMAGE=node:24.23.0-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
 
 # --- deps + build -----------------------------------------------------------
 FROM ${NODE_IMAGE} AS deps
