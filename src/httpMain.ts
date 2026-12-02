@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import type { OAuthMetadata } from '@modelcontextprotocol/sdk/shared/auth.js';
+import http from 'node:http';
 import { createHttpApp } from './http/app.ts';
 import { exchangeVerifier } from './http/exchange.ts';
 import { introspectionVerifier } from './http/introspection.ts';
@@ -7,6 +7,7 @@ import { rawMode } from './http/raw.ts';
 import { addressedAccount } from './http/perUser.ts';
 import { adapterBasePath } from './http/paths.ts';
 import { httpMethods, initHttpObservability, toolMethods, toolObserver } from './http/observability.ts';
+import { errorText, fetchIssuerMetadata, retryUntilLoaded, startupGate } from './http/startup.ts';
 import { setToolObserver, TOOL_NAMES, version } from './server.ts';
 import { platformOf, resolveServiceInfoUrl } from './lib/hostPolicy.ts';
 import { safeLog } from './lib/scrubber.ts';
@@ -25,10 +26,6 @@ const port = Number(process.env.PORT ?? 3000);
 // report_problem's issue intake: a misconfiguration fails here, not at the first report.
 const issues = issuesConfig();
 
-const metaRes = await fetch(`${issuer}/.well-known/oauth-authorization-server`, { signal: AbortSignal.timeout(10_000) });
-if (!metaRes.ok) throw new Error(`Cannot read the authorization server metadata of ${issuer}: HTTP ${metaRes.status}`);
-const oauthMetadata = await metaRes.json() as OAuthMetadata & { introspection_endpoint?: string };
-
 // Token exchange (RFC 8693, plan 118 item 6) once the core supports it and the row carries --can-exchange.
 const tokenExchange = process.env.HDS_MCP_TOKEN_EXCHANGE === 'true';
 // perki's gate (plan 118): no production MCP without token exchange; passing the connector's token through is demo only.
@@ -40,13 +37,6 @@ if (platformOf(serviceInfoUrl) === 'production' && !tokenExchange) {
 // the configured one.
 const perUserDomain = process.env.HDS_MCP_PER_USER_DOMAIN?.trim().toLowerCase() || undefined;
 if (perUserDomain && !tokenExchange) throw new Error('HDS_MCP_PER_USER_DOMAIN needs HDS_MCP_TOKEN_EXCHANGE=true');
-const secretEndpoint = tokenExchange ? oauthMetadata.token_endpoint : oauthMetadata.introspection_endpoint;
-if (!secretEndpoint) throw new Error(`${issuer} publishes no ${tokenExchange ? 'token' : 'introspection'} endpoint`);
-// The MCP posts its client secret there: https, on the issuer's own host only.
-const secretUrl = new URL(secretEndpoint);
-if (secretUrl.protocol !== 'https:' || secretUrl.host !== new URL(issuer).host) {
-  throw new Error(`${issuer} publishes an endpoint off its own https host: ${secretUrl.href}`);
-}
 const verifierConfig = {
   clientId: required('HDS_MCP_INTROSPECT_CLIENT_ID'),
   clientSecret: required('HDS_MCP_INTROSPECT_CLIENT_SECRET'),
@@ -67,6 +57,29 @@ const raw = process.env.HDS_MCP_RAW === 'true'
 const methods = httpMethods(publicUrl.pathname);
 const obs = await initHttpObservability(process.env, String(version), [...methods, ...toolMethods(TOOL_NAMES)]);
 if (obs) setToolObserver(toolObserver(obs));
+
+// Listen before the issuer's metadata is loaded: until then /status and every route answer 503 (B-2026-12-01-44).
+const gate = startupGate(publicUrl);
+const server = http.createServer(gate.handler).listen(port);
+
+// Flush the last telemetry window on a Dokku stop / redeploy; raw mode deletes the accesses it holds.
+process.once('SIGTERM', () => {
+  server.close();
+  Promise.allSettled([raw?.closeAll(), obs?.stop()]).finally(() => process.exit(0));
+});
+
+// A DNS window or an issuer restart must not kill the process: retry, 1 s doubling up to 60 s, until it answers.
+const oauthMetadata = await retryUntilLoaded(() => fetchIssuerMetadata(issuer), {
+  onRetry: (err, attempt, delayMs) => safeLog(`hds-mcp: cannot load the metadata of ${issuer} (attempt ${attempt}): ${errorText(err)}; retrying in ${delayMs / 1000} s`)
+});
+
+const secretEndpoint = tokenExchange ? oauthMetadata.token_endpoint : oauthMetadata.introspection_endpoint;
+if (!secretEndpoint) throw new Error(`${issuer} publishes no ${tokenExchange ? 'token' : 'introspection'} endpoint`);
+// The MCP posts its client secret there: https, on the issuer's own host only.
+const secretUrl = new URL(secretEndpoint);
+if (secretUrl.protocol !== 'https:' || secretUrl.host !== new URL(issuer).host) {
+  throw new Error(`${issuer} publishes an endpoint off its own https host: ${secretUrl.href}`);
+}
 
 const app = createHttpApp({
   publicUrl,
@@ -90,10 +103,5 @@ const app = createHttpApp({
       requireAudience: process.env.HDS_MCP_REQUIRE_AUDIENCE !== 'false'
     })
 });
-const server = app.listen(port, () => safeLog(`hds-mcp HTTP listening on :${port}, resource ${publicUrl.href}, issuer ${issuer}, ${tokenExchange ? 'token exchange' : 'introspection'}${raw ? ', raw mode on' : ''}${perUserDomain ? `, per-user on *.${perUserDomain}` : ''}${issues ? `, reports to ${issues.base.origin}${issues.key ? ` as ${issues.keyId}` : ' (anonymous)'}` : ''}`));
-
-// Flush the last telemetry window on a Dokku stop / redeploy; raw mode deletes the accesses it holds.
-process.once('SIGTERM', () => {
-  server.close();
-  Promise.allSettled([raw?.closeAll(), obs?.stop()]).finally(() => process.exit(0));
-});
+gate.ready(app);
+safeLog(`hds-mcp HTTP listening on :${port}, resource ${publicUrl.href}, issuer ${issuer}, ${tokenExchange ? 'token exchange' : 'introspection'}${raw ? ', raw mode on' : ''}${perUserDomain ? `, per-user on *.${perUserDomain}` : ''}${issues ? `, reports to ${issues.base.origin}${issues.key ? ` as ${issues.keyId}` : ' (anonymous)'}` : ''}`);
