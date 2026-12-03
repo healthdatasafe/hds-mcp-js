@@ -146,11 +146,28 @@ jobs:
           context: .
           load: true
           push: false
+          # One plain manifest per release, no untagged attestation children. With
+          # provenance on, each release is an index whose image and attestation manifests
+          # are untagged package versions, and any "delete untagged" retention rule would
+          # break every tagged image (plan 102, 1.7). Nothing here verifies attestations.
+          provenance: false
+          sbom: false
           tags: candidate:local
           build-args: |
             SOURCE_COMMIT=${{ github.sha }}
             IMAGE_VERSION=${{ steps.v.outputs.version }}
             BUILD_DATE=${{ steps.v.outputs.date }}
+          # PER-APP, only with a private dependency (the Credential gate below must name the same secret):
+          # secrets: |
+          #   gh_token=${{ secrets.HDS_CI_TOKEN }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.v.outputs.version }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+      - name: Record the candidate's image id
+        id: candidate
+        run: echo "id=$(docker image inspect --format '{{.Id}}' candidate:local)" >> "$GITHUB_OUTPUT"
 
       - name: Smoke-test the candidate
         run: |
@@ -172,30 +189,96 @@ jobs:
           fi
           echo "smoke ok: node $ACTUAL_NODE, uid $UID_IN"
 
-      - name: Push image
+      # Where the Dockerfile mounts a build secret, the token must not be in the image. A failing check names files
+      # only, never a matched line. A failing `docker run` fails the step.
+      - name: Credential gate
+        env:
+          GH_TOKEN_VALUE: ${{ secrets.HDS_CI_TOKEN }}   # PER-APP: the secret given to "Build candidate"
+        run: |
+          set -e
+          if ! grep -q 'type=secret' Dockerfile; then
+            echo "the Dockerfile mounts no build secret: nothing to look for"
+            exit 0
+          fi
+          # 1. The token itself, pattern on stdin. An empty pattern file matches nothing, so a missing secret must
+          #    fail here. grep exits 1 = clean, 0 = found, 2 = error: only 1 passes.
+          if [ -z "$GH_TOKEN_VALUE" ]; then
+            echo "::error::HDS_CI_TOKEN is empty, the credential check cannot run"
+            exit 1
+          fi
+          set +e
+          HITS=$(printf '%s' "$GH_TOKEN_VALUE" | docker run -i --rm --user 0 candidate:local grep -rlsaF -f - /app /root /home /etc /tmp /usr/local /var)
+          RC=$?
+          set -e
+          if [ "$RC" != 1 ]; then
+            echo "::error::the build token is in the image, or the check could not run (grep exit $RC)"
+            echo "$HITS" | head -20
+            exit 1
+          fi
+          # 2. Any GitHub token shape, any credential-bearing github.com URL, any git config, under /app. One exact
+          #    exception: fecha's package.json names its author in its repository URL (a public username).
+          HITS=$(docker run --rm --user 0 candidate:local sh -c '
+            cd /app
+            grep -rlasE "gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}" . || true
+            grep -rnoasE "https://[^/@[:space:]\"]+@github\.com" . | grep -avxE "\./node_modules/fecha/package\.json:[0-9]+:https://taylorhakes@github\.com" | cut -d: -f1 || true
+            ls -d /app/.gitconfig /root/.gitconfig /app/.git-credentials /root/.git-credentials 2>/dev/null || true
+            echo checked')
+          if [ "$HITS" != "checked" ]; then
+            echo "::error::a git credential may have reached the image, or the check could not run"
+            echo "$HITS" | sort -u | head -20
+            exit 1
+          fi
+          # 3. Nor in the image's config or history (a token passed as a build arg, say).
+          META=$(docker image inspect candidate:local && docker history --no-trunc --format '{{.CreatedBy}}' candidate:local)
+          if [[ "$META" == *"$GH_TOKEN_VALUE"* ]]; then
+            echo "::error::the build token is in the image config or history"
+            exit 1
+          fi
+          echo "no credential in the image"
+
+      # The image the checks ran on is the image published: no second build (B-2026-12-03-18).
+      - name: Push the candidate
         if: github.event_name == 'push'
         id: push
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: true
-          # One plain manifest per release, no untagged attestation children. With
-          # provenance on, each release is an index whose image and attestation manifests
-          # are untagged package versions, and any "delete untagged" retention rule would
-          # break every tagged image (plan 102, 1.7). Nothing here verifies attestations.
-          provenance: false
-          sbom: false
-          tags: |
-            ${{ env.IMAGE_NAME }}:${{ steps.v.outputs.version }}
-            ${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
-          build-args: |
-            SOURCE_COMMIT=${{ github.sha }}
-            IMAGE_VERSION=${{ steps.v.outputs.version }}
-            BUILD_DATE=${{ steps.v.outputs.date }}
-          labels: |
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ steps.v.outputs.version }}
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+        env:
+          CANDIDATE_ID: ${{ steps.candidate.outputs.id }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$(docker image inspect --format '{{.Id}}' candidate:local)" != "$CANDIDATE_ID" ]; then
+            echo "::error::candidate:local is no longer the image that was built ($CANDIDATE_ID)"
+            exit 1
+          fi
+          # The version tag comes last, once the registry is known to serve the candidate: whatever fails before it
+          # leaves the version free for a re-run, and nothing deployable.
+          docker tag "$CANDIDATE_ID" "${IMAGE_NAME}:sha-${GITHUB_SHA}"
+          docker push "${IMAGE_NAME}:sha-${GITHUB_SHA}"
+          DIGEST=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$CANDIDATE_ID" | sed -n "s|^${IMAGE_NAME}@||p")
+          if ! [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::expected one digest for ${IMAGE_NAME}, got: ${DIGEST:-none}"
+            exit 1
+          fi
+          # One plain manifest (an index has no config), with compressed layers, and the candidate: its id is the
+          # config digest, or the manifest digest with Docker's containerd store.
+          MANIFEST=$(docker buildx imagetools inspect --raw "${IMAGE_NAME}@${DIGEST}")
+          CONFIG=$(jq -r '.config.digest // empty' <<< "$MANIFEST")
+          if [ -z "$CONFIG" ] || { [ "$CONFIG" != "$CANDIDATE_ID" ] && [ "$DIGEST" != "$CANDIDATE_ID" ]; }; then
+            echo "::error::the registry does not serve the candidate: digest $DIGEST, config ${CONFIG:-none}, candidate $CANDIDATE_ID"
+            exit 1
+          fi
+          if ! jq -e '.layers | length > 0 and all(.[]; .mediaType | test("gzip$|zstd$"))' <<< "$MANIFEST" > /dev/null; then
+            echo "::error::the layers were pushed uncompressed"
+            exit 1
+          fi
+          docker tag "$CANDIDATE_ID" "${IMAGE_NAME}:${VERSION}"
+          docker push "${IMAGE_NAME}:${VERSION}"
+          SERVED=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "${IMAGE_NAME}:${VERSION}")
+          if [ "$SERVED" != "$DIGEST" ]; then
+            echo "::error::${IMAGE_NAME}:${VERSION} is $SERVED, expected $DIGEST"
+            exit 1
+          fi
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "pushed the candidate: digest $DIGEST, config $CONFIG"
 
       # The Release body is the handoff to `deploy-image.sh` and the human-readable
       # audit trail: it is where "what was version X.Y.Z, exactly?" is answered.
