@@ -126,11 +126,18 @@ jobs:
       # An image tag is immutable in this scheme: deploys resolve by digest, and
       # silently republishing a version would make a digest recorded in a Release
       # point at something else. Re-releasing means a new version number.
+      # Only a definite "manifest unknown" means free (GHCR also answers it for a package that does not exist yet);
+      # a denied or unreachable registry stops the run. Also runs in the dry run, whose version is never published.
       - name: Refuse to overwrite an existing version
-        if: github.event_name == 'push'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
         run: |
-          if docker manifest inspect "${IMAGE_NAME}:${{ steps.v.outputs.version }}" > /dev/null 2>&1; then
-            echo "::error::${IMAGE_NAME}:${{ steps.v.outputs.version }} already exists; bump the version instead"
+          if OUT=$(docker manifest inspect "${IMAGE_NAME}:${VERSION}" 2>&1 > /dev/null); then
+            echo "::error::${IMAGE_NAME}:${VERSION} already exists; bump the version instead"
+            exit 1
+          fi
+          if [[ "$OUT" != *"manifest unknown"* ]]; then
+            echo "::error::could not tell whether ${IMAGE_NAME}:${VERSION} exists: $OUT"
             exit 1
           fi
           echo "version is free"
