@@ -23,9 +23,9 @@ on:
   # candidate build and its smoke test. Nothing is pushed and no Release is created.
   workflow_dispatch:
 
+# Least privilege: every job reads only; the one job that publishes gets its write scopes below.
 permissions:
-  contents: write   # create the Release that records the image digest
-  packages: write   # push to the repo-linked GHCR package (no PAT needed in CI)
+  contents: read
 
 env:
   # PER-APP -----------------------------------------------------------------
@@ -77,11 +77,12 @@ jobs:
           fi
           echo "tag commit is on main"
 
+      # No dependency cache: this workflow publishes, and a cache restored here could be poisoned by any branch.
       - name: Install Node.js ${{ env.NODE_VERSION }}
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+          package-manager-cache: false   # setup-node v5+ caches npm by default
 
       - name: Install dependencies
         run: ${{ env.INSTALL_CMD }}
@@ -102,6 +103,9 @@ jobs:
     name: Build and push image
     runs-on: ubuntu-24.04
     needs: gates
+    permissions:
+      contents: write   # create the Release that records the image digest
+      packages: write   # push to the repo-linked GHCR package (no PAT needed in CI)
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -321,15 +325,18 @@ jobs:
     name: Claude Desktop extension (.mcpb)
     runs-on: ubuntu-24.04
     needs: image
+    permissions:
+      contents: write   # attach the extension to the Release
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      # No dependency cache: this workflow publishes, and a cache restored here could be poisoned by any branch.
       - name: Install Node.js ${{ env.NODE_VERSION }}
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+          package-manager-cache: false   # setup-node v5+ caches npm by default
 
       - name: Install dependencies
         run: ${{ env.INSTALL_CMD }}

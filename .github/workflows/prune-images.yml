@@ -23,12 +23,13 @@ on:
     - cron: '17 3 1 * *'   # monthly, 03:17 UTC on the 1st
   workflow_dispatch:
 
-permissions:
-  packages: write
+permissions: {}
 
 jobs:
   prune:
     runs-on: ubuntu-24.04
+    permissions:
+      packages: write
     env:
       PACKAGE: hds-mcp-js   # PER-APP: the repo name
     steps:
