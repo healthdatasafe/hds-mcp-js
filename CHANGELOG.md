@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Security
+
+- **cross-spawn 7.1.2 in the image** (from 7.0.6, a runtime dependency of `@modelcontextprotocol/sdk`): fixes the
+  critical GHSA-ghv9-86vm-4v8m and the highs GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, reported by the image scan
+  of 0.30.4 (B-2026-12-14-19). The lockfile already carried 7.1.2 since B-2026-12-01-3; this release ships it.
+
 ## [0.30.4] - 2026-12-02
 
 ### Security
