@@ -8,10 +8,12 @@
 
 # ---------------------------------------------------------------------------
 # Base image is DIGEST-PINNED and must not float (see the template for why).
+# Node 24.24.0 on Debian 13 trixie (2026-12-07 security release; B-2026-12-14-18 moved the image off Debian 12
+# bookworm, whose slim image kept fixable libc, pam, util-linux and zlib findings).
 # Keep NODE_VERSION in `.github/workflows/build-image.yml` equal to this version.
-# Re-pin with: docker buildx imagetools inspect node:24.23.0-slim
+# Re-pin with: docker buildx imagetools inspect node:24.24.0-trixie-slim
 # ---------------------------------------------------------------------------
-ARG NODE_IMAGE=node:24.23.0-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+ARG NODE_IMAGE=node:24.24.0-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7
 
 # --- deps + build -----------------------------------------------------------
 FROM ${NODE_IMAGE} AS deps
@@ -35,6 +37,14 @@ RUN git config --global url."https://github.com/".insteadOf "ssh://git@github.co
 
 # --- runtime ----------------------------------------------------------------
 FROM ${NODE_IMAGE}
+
+# Runtime hardening (B-2026-12-14-18): Debian security updates published after the base digest are applied at
+# build time, and npm, npx and corepack are removed (the npm bundled in the base image ships a vulnerable `tar`).
+# The service starts with `node`; `dokku run hds-mcp npm ...` is therefore unavailable, use `node`.
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 # herokuish parity: the process runs as uid/gid 32767.
 RUN groupadd -g 32767 app && useradd -u 32767 -g 32767 -d /app -M app
