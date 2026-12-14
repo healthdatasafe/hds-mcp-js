@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.30.5] - 2026-12-14
+
 ### Security
 
 - **cross-spawn 7.1.2 in the image** (from 7.0.6, a runtime dependency of `@modelcontextprotocol/sdk`): fixes the
