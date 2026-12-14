@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Security
+
+- **cross-spawn 7.1.2 in the image** (from 7.0.6, a runtime dependency of `@modelcontextprotocol/sdk`): fixes the
+  critical GHSA-ghv9-86vm-4v8m and the highs GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, reported by the image scan
+  of 0.30.4 (B-2026-12-14-19). The lockfile already carried 7.1.2 since B-2026-12-01-3; this release ships it.
+- **Image base `node:24.24.0-trixie-slim`** (Node 24.24.0, the 2026-12-07 security release, on Debian 13; was 24.23.0
+  on Debian 12), Debian security updates applied at build time, and npm, npx and corepack removed from the runtime
+  stage (the npm bundled in the base image carried fixable `tar` findings). Clears the fixable criticals and highs the
+  image scan reported on the base (B-2026-12-14-18). `dokku run hds-mcp npm ...` no longer works; use `node`.
+
 ## [0.30.4] - 2026-12-02
 
 ### Security
