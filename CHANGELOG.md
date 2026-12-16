@@ -1,6 +1,16 @@
 # Changelog
 
-## [Unreleased]
+## [0.30.7] - 2026-12-16
+
+### Added
+- The `lab-report` import guide follows the pack's `labResultThemes` table (data-model 4.91.0): a coded result goes to
+  its specimen's coded stream (now six: blood, urine, cerebrospinal fluid, semen, stool, other samples), then to the
+  infection, immunity or drugs stream beside it when the result has that theme; the rule for a LOINC code the table
+  does not list; never the residual stream when the theme stream is out of reach. The guide named the three coded
+  streams of 4.31.0 only, so themed results went to the residual stream.
+- The `letter` import guide places prescribed nutrition (`nutrition-regimen`, one event per line), a certified work
+  incapacity (`function-work-incapacity`, a share 0..1 over its span, never 0) and the work statements
+  (`lifestyle-work-employment-status`, `lifestyle-work-occupation`, `lifestyle-work-time-share`) (data-model 4.92.0).
 
 ## [0.30.6] - 2026-12-16
 

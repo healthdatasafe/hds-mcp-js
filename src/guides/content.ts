@@ -144,8 +144,19 @@ https://github.com/healthdatasafe/data-model/blob/main/documentation/BLOOD-CHEMI
   and description "< 1.5 ng/mL". A limit with no figure ("< LOQ"): coded fallback, valueText.
 - A printed specimen detail ("plasma hep.") goes in description.
 - Coded fallback, when the analyte has no item or its item lacks the printed unit:
-  lab-result/coded-v1 on body-blood-coded, body-urine-coded or body-csf-coded (get_item; shape
-  from get_event_type). content: analyte { label: { en }, codes: [{ system: "http://loinc.org",
+  lab-result/coded-v1 (get_item; shape from get_event_type). Stream: the specimen's coded stream
+  (body-blood-coded, body-urine-coded, body-csf-coded, body-semen-coded, body-stool-coded,
+  body-other-coded), then the theme stream beside it when the result has one. Follow the pack's
+  labResultThemes table (https://model.datasafe.dev/labResultThemes.json: codes gives the theme of
+  a LOINC code, streams the theme stream; BLOOD-CHEMISTRY.md § Which coded stream). infection:
+  body-<specimen>-infection-coded, e.g. body-blood-infection-coded. immunity: body-blood-immunity-coded,
+  only for a code the table lists as immunity. drugs: body-blood-drugs-coded, body-urine-drugs-coded
+  or body-other-drugs-coded. A LOINC code not in the table: class MICRO or ABXBACT (or their
+  panels), or a component that names an infectious agent, is infection; class DRUG/TOX (or its
+  panel) or DRUGDOSE is drugs; never immunity. No theme stream for that specimen, or a unit an item
+  lacks: the specimen's coded stream. A theme stream your access does not reach: keep the result
+  aside and tell the patient, never the residual stream.
+  content: analyte { label: { en }, codes: [{ system: "http://loinc.org",
   code }] }, value, unit (UCUM code: umol/L, 10*9/L, {copies}/mL), unitText as printed,
   comparator, valueText (negative, 1:160), notes. Range and flag as above, limits in unit.
   Never for an analyte an item owns (search its LOINC code first). Only a LOINC code the report
@@ -225,6 +236,21 @@ Confirm every item below with search_items / get_item before writing.
   without one it is a single dose. "Stopped because of side effects": stopReason on the closed
   period, or a prescription with status "stopped", statusChanged and stopReason. Never write
   status "skipped" on an intake yet (older patient apps count it as taken).
+- A prescribed diet, oral nutritional supplement or tube feeding: nutrition-regimen (eventType
+  nutrition/regimen-v1), one event per line, kind diet, supplement or enteral, diets only on kind
+  diet (a diet the list lacks: name alone), time = the day it took effect, duration = how long it
+  runs, no end stated: no duration, duration null only when the patient says it is still in force.
+  Parenteral nutrition, vitamins and minerals are medications.
+- A certified work incapacity ("arrêt de travail", "incapacité de travail à 50 % du … au …"):
+  function-work-incapacity, the certified share as a proportion 0..1 (100 % is 1), time = first
+  day, duration to the last day, the same span rules; never 0, never an insurer's "capacité
+  exigible"; a remaining capacity for the same job ("reprise à 50 %") is its complement, 0.5.
+- Work as the letter states it: lifestyle-work-employment-status (employed, self-employed,
+  unemployed, student, retired, homemaker, unable-to-work, other; sick leave is still employed),
+  lifestyle-work-occupation (note/txt, the job as written, never the employer) and
+  lifestyle-work-time-share (proportion 0..1, the usual working time as printed: 70 % is 0.7);
+  one event per statement, time = the letter date, no duration; several jobs: the total printed,
+  else the main job's, never adding figures; never 0, never from a certificate.
 - Lab values printed in the letter: see lab-report.
 Coded entries: list_datasources, then search_dataset({ datasource, query }) with condition,
 finding, medication, procedure, treatment, allergen or manifestation. Copy the chosen entry
@@ -239,7 +265,8 @@ sourceKey per record, e.g. "<tool>:letter:<letter date>-<what>"; no names or ID 
 Names, reasons and notes are free text that every reader of the stream sees.
 The letter itself: the local MCP stores it as a document (overview 2b) if the patient asks; the
 remote connector cannot store it: say so, the patient keeps it.
-Docs: ENCOUNTER.md, CONDITION.md, MEDICATION.md, ALLERGY.md, PARTIAL-DATES.md in
+Docs: ENCOUNTER.md, CONDITION.md, MEDICATION.md, ALLERGY.md, PARTIAL-DATES.md, NUTRITION.md,
+FUNCTION.md, LIFESTYLE.md in
 https://github.com/healthdatasafe/data-model/blob/main/documentation/
 `,
 

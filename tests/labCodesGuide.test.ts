@@ -31,6 +31,24 @@ test('lab-report guide: the verified coded-fallback table (data-model 4.30.0)', 
   assert.ok(!loincCheckDigitOk('8101-0'), 'the check rejects a wrong digit');
 });
 
+test('lab-report guide: coded results follow the labResultThemes table (data-model 4.91.0)', () => {
+  const guide = GUIDES['lab-report'].replace(/\s+/g, ' ');
+  assert.ok(guide.includes('labResultThemes'));
+  for (const s of ['body-blood-coded', 'body-urine-coded', 'body-csf-coded', 'body-semen-coded', 'body-stool-coded',
+    'body-other-coded', 'body-blood-infection-coded', 'body-blood-immunity-coded', 'body-blood-drugs-coded',
+    'body-urine-drugs-coded', 'body-other-drugs-coded']) {
+    assert.ok(guide.includes(s), s);
+  }
+});
+
+test('letter guide: prescribed nutrition and work (data-model 4.92.0)', () => {
+  const guide = GUIDES.letter.replace(/\s+/g, ' ');
+  for (const s of ['nutrition-regimen', 'nutrition/regimen-v1', 'function-work-incapacity',
+    'lifestyle-work-employment-status', 'lifestyle-work-occupation', 'lifestyle-work-time-share']) {
+    assert.ok(guide.includes(s), s);
+  }
+});
+
 test('missing-item guide: the profile summary lines are decided, not gaps', () => {
   const guide = GUIDES['missing-item'].replace(/\s+/g, ' ');
   for (const s of ['emergency contacts', 'trusted person', 'advance-directive', 'organ-donor-card']) {
