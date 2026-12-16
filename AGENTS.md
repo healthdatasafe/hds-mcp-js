@@ -93,9 +93,9 @@ planning issues — see [healthdatasafe/_macro#23](https://github.com/healthdata
 
 ---
 
-## Tool catalogue (v0.4.0, tier=essential)
+## Tool catalogue (tier=essential)
 
-All fourteen tools are tagged `essential` and exposed by default. The
+Every tool below is tagged `essential` and exposed by default (the runtime list is `TOOL_NAMES` in `src/server.ts`). The
 `extended` and `advanced` tiers are reserved for the v0.5 auto-gen pass.
 
 | Tool                  | Purpose                                                                 | Notable behaviour                                                                                                                                                                                                                                                                                                                  |
@@ -112,6 +112,7 @@ All fourteen tools are tagged `essential` and exposed by default. The
 | **`list_model_streams`** | Browse the model's stream tree (roots or one stream's children) with items per stream | Pack only. Not the user's account (`list_streams` is).                                                                                                                                                                                                                                                         |
 | **`list_datasources`** | The HDS datasets and the items fed by each (an item's own `datasource`, or a composite field's) | Pack only.                                                                                                                                                                                                                                                                                                                       |
 | **`list_document_kinds`** | The document kinds (data-model 4.17.0 `pack.documentKinds`); with `key`, that kind's class / type Codings as JSON | Pack only. Deprecated kinds left out of the list, still returned by key. With `key`, the text also says the document goes on `documents` and which class her HDS app proposes for it (data-model 4.35.0 kind `stream`, [`dataModel/documentStreams.ts`](src/dataModel/documentStreams.ts)); never in the JSON, which is copied into the content. |
+| **`get_lab_result_stream`** | The stream of coded lab results (`lab-result/coded-v1`), from their LOINC codes and the specimen's coded stream (data-model 4.91.0 `pack.labResultThemes`) | Pack only. `{ codedStream, loincCodes[] }` (the residual stream, or the specimen alone: `blood` → `body-blood-coded`); text plus a JSON list `{ code, stream, theme?, item?, why }`. Mirrors data-model `codedStreamFor` ([`dataModel/labResultThemes.ts`](src/dataModel/labResultThemes.ts)): the theme stream beside the specimen's, else the residual stream (a code the table does not list, or a specimen with no stream of that theme). A code an item owns answers with the item. A code the table does not list gets the LOINC class rule in the text. A pack before 4.91.0 has no table: the answer says so. Another stream than a residual one is refused, naming them. |
 | **`search_dataset`**  | Search one dataset (condition, finding, medication, procedure, treatment, allergen, manifestation) | Endpoint resolved like hds-lib: `datasets://<kind>` joined to `assets.datasets` of the connected platform's service-info, demo when not connected ([`dataModel/datasources.ts`](src/dataModel/datasources.ts)). The search text reaches the HDS datasets service; the description tells the agent to say so. |
 | **`create_event`**    | Create one event                                                        | **Gated** on prod hosts via `assertWriteAllowed`. Description primes the agent to call `search_items` → `get_item` first. Takes optional `description` and `clientData`. Type + content validated against the pack before the call (`validateEvent`); refused with nothing written. A new `file/xds-v1` document is written on `["documents"]` alone: a stream below it (`documents-clinical`, …, or an unknown `documents-…` id), a `share-…` id or any other stream is refused, since filing and sharing are the person's, in their HDS app (data-model DOCUMENTS.md § Filing: every other writer writes on the root). The result says it is not filed and which class her app proposes (plan 144); `update_event` says the same after a content change. |
 | **`import_batch`**    | Create 1–500 events in one call                                         | Same gate. Same itemDef-first priming. Same fields and validation; one invalid event refuses the whole batch. Returns the created ids in input order (`null` where the core refused one).                                                                                                                                                                                                                                                                                             |
@@ -337,6 +338,7 @@ src/
     eventTypes.ts      # item eventTypes, content schemas, validateEvent (ajv draft-04)
     codes.ts           # every terminology code an item carries (search by code)
     datasources.ts     # datasource defs + endpoint resolution via service-info assets
+    labResultThemes.ts # the coded stream of a lab result (pack.labResultThemes, data-model codedStreamFor)
   lib/
     scrubber.ts        # MANDATORY redactor on every log/error path
     hostPolicy.ts      # demo-default; PROD_WRITES_ENABLED gate

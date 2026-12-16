@@ -19,6 +19,18 @@ export interface ItemDef {
   [k: string]: unknown;
 }
 
+/** data-model 4.91.0: which coded stream a lab result with no item of its own goes to (its src/labResultThemes.js) */
+export interface LabResultThemes {
+  /** the code system of `codes`: http://loinc.org */
+  system: string;
+  /** a theme is a consent unit of its own; closed: only a code listed under it is ever written to its streams */
+  themes: Record<string, { closed: boolean }>;
+  /** a specimen's coded stream (the residual one) → theme → the stream of that theme beside it */
+  streams: Record<string, Record<string, string>>;
+  /** a LOINC code → its theme, whatever the specimen */
+  codes: Record<string, string>;
+}
+
 export interface DataModelPack {
   version?: string;
   publicationDate?: string;
@@ -29,6 +41,8 @@ export interface DataModelPack {
   conversions?: any;
   /** data-model 4.17.0: kind → class / type Codings of a file/xds-v1 document */
   documentKinds?: any;
+  /** data-model 4.91.0 */
+  labResultThemes?: LabResultThemes;
 }
 
 let cached: DataModelPack | null = null;

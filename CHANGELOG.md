@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.31.0] - 2026-12-16
+
+### Added
+- **`get_lab_result_stream`** (B-2026-12-16-5): the stream of coded lab results (`lab-result/coded-v1`) from their
+  LOINC codes, one or several, and the coded stream of their specimen (`body-blood-coded`, or `blood`), read from the
+  pack's `labResultThemes` table (data-model 4.91.0) the server already loads. A result on the infection, immunity or
+  drugs theme goes to that theme's stream beside the specimen's; a code the table does not list, or a specimen with no
+  stream of that theme, stays on the residual stream, as data-model `codedStreamFor`. A code an item owns answers with
+  the item; an unlisted code comes with the LOINC class rule. A pack older than 4.91.0 has no table, and the answer says
+  so. Pack only, no account needed, on every transport.
+
+### Changed
+- The `lab-report` import guide names `get_lab_result_stream` instead of the `labResultThemes.json` link, which an
+  assistant without web access could not open: it could then write a themed result on the specimen's residual stream.
+
 ## [0.30.7] - 2026-12-16
 
 ### Added
