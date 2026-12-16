@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.30.6] - 2026-12-16
+
 ### Fixed
 
 - **Raw sign-in accepts an access updated in place:** since open-pryv.io 2.0.0-rc.108 `access-info` reports such an access's id as `<base>:<serial>`, while the core keeps its audit read on `:_audit:access-<base>`. The permission check now compares against the base id, so that read is no longer refused as "not asked".
