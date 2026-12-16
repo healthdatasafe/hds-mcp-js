@@ -10,7 +10,7 @@ import { RAW_MCP_PURPOSE } from '../src/auth/pryvAuth.ts';
 const PERMS = [{ streamId: 'body', level: 'manage' as const, defaultName: 'Body' }];
 
 // A fake platform behind fetchFn: service info, auth request + poll, one-time secret, access-info, access delete.
-function platform (opts: { name?: string, expires?: number | null, deleteStatus?: number, inline?: boolean, extra?: Array<{ streamId: string, level: string }> } = {}) {
+function platform (opts: { name?: string, expires?: number | null, deleteStatus?: number, inline?: boolean, extra?: Array<{ streamId: string, level: string }>, accessId?: string } = {}) {
   const state = { poll: 'NEED_SIGNIN', retrieved: 0, deleted: [] as string[], authBody: null as any };
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
   const fetchFn = (async (input: string | URL, init?: RequestInit) => {
@@ -34,7 +34,7 @@ function platform (opts: { name?: string, expires?: number | null, deleteStatus?
     if (url === 'https://api.fake.test/alice/access-info') {
       assert.equal((init?.headers as Record<string, string>).authorization, 'tok-alice');
       const expires = opts.expires === undefined ? Math.floor(Date.now() / 1000) + 4 * 3600 : opts.expires;
-      return json({ id: 'acc1', type: 'app', name: opts.name ?? 'hds-mcp-raw', deviceName: state.authBody.deviceName, ...(expires == null ? {} : { expires }), permissions: [...state.authBody.requestedPermissions, ...(opts.extra ?? []), { feature: 'selfRevoke', setting: 'allowed' }], user: { username: 'alice' } });
+      return json({ id: opts.accessId ?? 'acc1', type: 'app', name: opts.name ?? 'hds-mcp-raw', deviceName: state.authBody.deviceName, ...(expires == null ? {} : { expires }), permissions: [...state.authBody.requestedPermissions, ...(opts.extra ?? []), { feature: 'selfRevoke', setting: 'allowed' }], user: { username: 'alice' } });
     }
     if (url === 'https://api.fake.test/alice/accesses/acc1' && init?.method === 'DELETE') {
       state.deleted.push('acc1');
@@ -62,7 +62,7 @@ test('raw: the poll URL may sit on the person\'s core (production), never off th
   assert.equal(pollOnPlatform('not a url', demo), false);
 });
 
-async function start (opts: { name?: string, expires?: number | null, deleteStatus?: number, inline?: boolean, master?: boolean, extra?: Array<{ streamId: string, level: string }>, perUser?: string } = {}) {
+async function start (opts: { name?: string, expires?: number | null, deleteStatus?: number, inline?: boolean, master?: boolean, extra?: Array<{ streamId: string, level: string }>, perUser?: string, accessId?: string } = {}) {
   const p = platform(opts);
   const allowedHosts: string[] = [];
   const raw = rawMode({
@@ -289,4 +289,13 @@ test('raw: core-added masks (none) and the access own audit read are accepted; a
     assert.match(await bad.tool('connect_status'), /:_audit:access-other: not asked, got read/);
     assert.deepEqual(bad.p.state.deleted, ['acc1']);
   } finally { bad.server.close(); }
+});
+
+test('raw: an access updated in place (`<base>:<serial>` id) keeps its audit read on the base stream', async () => {
+  const t = await start({ master: true, accessId: 'acc1:3', extra: [{ streamId: ':_audit:access-acc1', level: 'read' }] });
+  try {
+    await t.tool('connect');
+    t.p.state.poll = 'ACCEPTED';
+    assert.match(await t.tool('connect_status'), /Connected as alice/);
+  } finally { t.server.close(); }
 });
