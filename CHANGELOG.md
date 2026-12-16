@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Security
+
+- **Dev dependencies:** brace-expansion 1.1.15 -> 1.1.22 (GHSA-3jxr-9vmj-r5cp) and tmp 0.0.33 -> 0.2.7 through an `overrides` entry under `external-editor` (GHSA-ph9p-34f9-6g65), both Dependabot highs.
+
 ## [0.30.5] - 2026-12-14
 
 ### Security
