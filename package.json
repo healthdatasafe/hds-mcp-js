@@ -69,7 +69,8 @@
   "overrides": {
     "external-editor": {
       "tmp": "^0.2.6"
-    }
+    },
+    "glob": "^14.0.6"
   },
   "optionalDependencies": {
     "hds-observability-js": "github:healthdatasafe/hds-observability-js"
