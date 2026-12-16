@@ -129,7 +129,7 @@ That's it. The connection lasts until you quit Claude Desktop.
 
 ## What the tools do
 
-The MCP exposes twenty-one tools to your agent, and six more for importing a whole archive. **You don't call them directly —**
+The MCP exposes twenty-two tools to your agent, and six more for importing a whole archive. **You don't call them directly —**
 you just ask your agent in plain language. The agent picks the right tool.
 
 | Tool | What it does | Plain-language prompt |
@@ -143,6 +143,7 @@ you just ask your agent in plain language. The agent picks the right tool.
 | `list_model_streams` | Browse the data model's categories and their items | *"What can HDS store about fertility?"* |
 | `list_datasources` | List the coded lists HDS offers (conditions, medications, …) | *"Which coded lists does HDS have?"* |
 | `list_document_kinds` | List the kinds of medical document (lab report, discharge summary, …) with the codes and the date each one uses | *"What kind of document is this discharge letter, and which date counts?"* |
+| `get_lab_result_stream` | Say where a lab result with no item of its own is stored: on the infection, immunity or drugs stream beside its specimen's, or on the specimen's own coded stream | *"Where does my HIV viral load go?"* |
 | `search_dataset` | Find a coded entry (diagnosis, drug, treatment) to record | *"Find the code for endometriosis."* |
 | `create_event` | Write a single event into a stream | *"Log my weight as 72 kg right now."* |
 | `import_batch` | Write up to 500 events in one call | *"Import every row of this CSV as a temperature event."* |

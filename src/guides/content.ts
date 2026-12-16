@@ -146,9 +146,10 @@ https://github.com/healthdatasafe/data-model/blob/main/documentation/BLOOD-CHEMI
 - Coded fallback, when the analyte has no item or its item lacks the printed unit:
   lab-result/coded-v1 (get_item; shape from get_event_type). Stream: the specimen's coded stream
   (body-blood-coded, body-urine-coded, body-csf-coded, body-semen-coded, body-stool-coded,
-  body-other-coded), then the theme stream beside it when the result has one. Follow the pack's
-  labResultThemes table (https://model.datasafe.dev/labResultThemes.json: codes gives the theme of
-  a LOINC code, streams the theme stream; BLOOD-CHEMISTRY.md § Which coded stream). infection:
+  body-other-coded), then the theme stream beside it when the result has one. Ask
+  get_lab_result_stream({ codedStream, loincCodes }): it reads the pack's labResultThemes table
+  (the theme of each LOINC code, the theme streams of each specimen) and gives the stream of each
+  code, several per call (BLOOD-CHEMISTRY.md § Which coded stream). infection:
   body-<specimen>-infection-coded, e.g. body-blood-infection-coded. immunity: body-blood-immunity-coded,
   only for a code the table lists as immunity. drugs: body-blood-drugs-coded, body-urine-drugs-coded
   or body-other-drugs-coded. A LOINC code not in the table: class MICRO or ABXBACT (or their
