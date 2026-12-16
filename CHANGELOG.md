@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Raw sign-in accepts an access updated in place:** since open-pryv.io 2.0.0-rc.108 `access-info` reports such an access's id as `<base>:<serial>`, while the core keeps its audit read on `:_audit:access-<base>`. The permission check now compares against the base id, so that read is no longer refused as "not asked".
+
 ### Security
 
 - **Dev dependencies:** brace-expansion 1.1.15 -> 1.1.22 (GHSA-3jxr-9vmj-r5cp) and tmp 0.0.33 -> 0.2.7 through an `overrides` entry under `external-editor` (GHSA-ph9p-34f9-6g65), both Dependabot highs.

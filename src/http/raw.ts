@@ -167,8 +167,9 @@ export function rawMode (cfg: RawConfig) {
         ...[...asked].filter(([id, level]) => gotMap.get(id) !== level).map(([id, level]) => `${id}: asked ${level}, got ${gotMap.get(id) ?? 'none'}`),
         // The core adds its own masks (level none: `:_system:account:`, explicit-grant-only roots such as genetics)
         // and a read of the access's own audit stream; neither grants more than asked. Anything else is refused.
+        // That stream is named after the base id: an access updated in place reports `<base>:<serial>` as its id.
         ...got.filter((p) => !asked.has(p.streamId) && p.level !== 'none' &&
-          !(p.streamId === `:_audit:access-${info.id}` && p.level === 'read'))
+          !(p.streamId === `:_audit:access-${String(info.id).split(':')[0]}` && p.level === 'read'))
           .map((p) => `${p.streamId}: not asked, got ${p.level}`)
       ].filter(Boolean);
       if (diffs.length > 0) {
