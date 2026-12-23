@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Security
+- `hono` 4.13.28 (was 4.13.17), under the MCP SDK and `@hono/node-server`: GHSA-fchq-xxfc-3c5m (Dependabot #16).
+  Lockfile only.
+
 ## [0.31.0] - 2026-12-16
 
 ### Added
