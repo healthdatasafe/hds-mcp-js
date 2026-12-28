@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-28
+
 ### Changed
 
 - **`get_lab_result_stream`, opt-in analytes (data-model 4.104.0, B-2026-12-28-4):** a code owned by an opt-in item
