@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+### Added
+- The `lab-report` import guide documents rescaled values (data-model 4.100.0 `number.rescale`, 4.101.0
+  `clientData.hdsRescaledFrom`): a value printed in a unit the item does not offer but lists in `number.rescale` is
+  stored on the entry's `to` with its decimal point moved on its digits (never a float product), with
+  `hdsRescaledFrom { value, unit }` as printed; a unit the item offers is stored as printed with no key; a unit
+  neither offered nor listed goes to the coded result; editing such a value removes the key. The coded fallback now
+  applies when the item neither offers nor rescales the printed unit.
+
+### Changed
+- **`update_event` applies the stale-key rule of `hdsRescaledFrom`** (PROVENANCE.md, data-model 4.101.0): a change of
+  `content` or `type` on an event carrying the key adds `hdsRescaledFrom: null` to the update (`events.update` merges
+  `clientData` by key, so the key would otherwise survive), and the result says so. A non-null `hdsRescaledFrom` is
+  refused, nothing written: the server cannot check it against the item's list. Local rule in `dataModel/rescale.ts`,
+  as hds-lib `staleRescaledFromOf` (no hds-lib dependency).
+- The import kit's re-run (`import_write`) applies the same rule: an update that changes a value's type, content or
+  streams drops a stored `hdsRescaledFrom` the package line does not state again.
+
 ## [0.31.1] - 2026-12-23
 
 ### Security

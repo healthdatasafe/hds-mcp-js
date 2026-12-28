@@ -521,3 +521,32 @@ test('[IMP26] a re-run leaves a document she filed and shared: no write, verify 
   assert.deepEqual(doc.streamIds, ['documents-admin', 'share-abc123']);
   assert.equal((await r.verify()).different, 0);
 });
+
+test('[IMP27] a re-run that changes a value drops its hdsRescaledFrom, unless the line states it again (data-model 4.101.0)', async () => {
+  const core = fakeCore();
+  const events = baseEvents();
+  await (await run(await makePackage(events), core)).write();
+  const weight = [...core.events.values()].find((e) => e.type === 'mass/kg');
+  const printed = { value: 70500, unit: 'g' };
+  weight.clientData.hdsRescaledFrom = printed;
+
+  const same = await run(await makePackage(events), core);
+  core.writes.length = 0;
+  await same.write();
+  assert.deepEqual(core.writes, [], 'an unchanged line leaves the key');
+  assert.deepEqual(weight.clientData.hdsRescaledFrom, printed);
+
+  const restated = { value: 71000, unit: 'g' };
+  events[0] = { ...events[0], content: 71, clientData: { hdsRescaledFrom: restated } } as any;
+  await (await run(await makePackage(events), core)).write();
+  assert.equal(weight.content, 71);
+  assert.deepEqual(weight.clientData.hdsRescaledFrom, restated, 'a line that states it rewrites it');
+
+  events[0] = { ...events[0], content: 72, clientData: undefined } as any;
+  const r = await run(await makePackage(events), core);
+  await r.write();
+  assert.equal(weight.content, 72);
+  assert.ok(!('hdsRescaledFrom' in weight.clientData), 'a changed value without the key drops it');
+  assert.equal(weight.clientData.sourceKey, 'testkit:weight:1');
+  assert.equal((await r.verify()).different, 0);
+});
