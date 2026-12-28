@@ -131,6 +131,16 @@ https://github.com/healthdatasafe/data-model/blob/main/documentation/BLOOD-CHEMI
   are different items), and so is fasting (fasting and untimed glucose or insulin).
 - Value as printed, never converted. The printed unit picks the item's eventType variation (an
   option labelled ng/mL stores on ug/L, same number). No unit, or unclear: ask the patient.
+- Rescaled values, the one exception: a unit the item does not offer but lists in number.rescale
+  (get_item: { from, to, factor }, e.g. French cholesterol or glucose in g/L, creatinine in mg/L).
+  Store it on that entry's to, the printed figure with its decimal point moved by the factor's power
+  of ten, on its digits, never a float product: 1,85 g/L x 100 is 185 mg/dL (1.15 x 100 gives
+  114.99999999999999, wrong). Add clientData.hdsRescaledFrom { value: the printed figure, dot
+  decimal (1.85), unit: the printed unit as UCUM, as printed (g/L; µg/L is ug/L; ng/L stays ng/L
+  on an entry written pg/mL) }. Range limits move the same way (text as printed); with a
+  comparator, content is the shifted limit and value the printed one. A unit the item offers:
+  stored as printed, no key. A unit neither offered nor listed: the coded fallback below.
+  Changing such a value later (update_event, content or type) removes the key.
 - A share of a whole (ratio/proportion: HbA1c, hematocrit, CBC %) is stored as a fraction, 41 %
   as 0.41. A ratio to a reference (Quick %, ratio/percent) is stored as printed. get_item tells.
 - Printed range: clientData.hdsRefRange { lowerLimit, upperLimit, text }, limits on the stored
@@ -143,7 +153,8 @@ https://github.com/healthdatasafe/data-model/blob/main/documentation/BLOOD-CHEMI
 - A limit instead of a figure ("< 1.5"): content 1.5, clientData.hdsComparator "<" (<, <=, >, >=)
   and description "< 1.5 ng/mL". A limit with no figure ("< LOQ"): coded fallback, valueText.
 - A printed specimen detail ("plasma hep.") goes in description.
-- Coded fallback, when the analyte has no item or its item lacks the printed unit:
+- Coded fallback, when the analyte has no item or its item neither offers nor rescales the
+  printed unit:
   lab-result/coded-v1 (get_item; shape from get_event_type). Stream: the specimen's coded stream
   (body-blood-coded, body-urine-coded, body-csf-coded, body-semen-coded, body-stool-coded,
   body-other-coded), then the theme stream beside it when the result has one. Ask

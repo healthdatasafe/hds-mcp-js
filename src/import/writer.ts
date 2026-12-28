@@ -7,6 +7,7 @@ import { ALL_TIME } from '../tools/getEvents.ts';
 import { readInside, type LoadedPackage } from './pkg.ts';
 import type { Normalized, PkgEvent } from './inspect.ts';
 import { canonical, resolveRefs } from './refs.ts';
+import { RESCALED_FROM_KEY, staleRescaledFromOf } from '../dataModel/rescale.ts';
 
 /**
  * What the writer needs from the server: the batch call and the multipart upload of the connected session (so the
@@ -158,6 +159,9 @@ function diff (stored: any, want: any): Record<string, unknown> | null {
     if (v === null) { if (stored.clientData?.[k] != null) cd[k] = null; continue; }
     if (canonical(stored.clientData?.[k] ?? null) !== canonical(v)) cd[k] = v;
   }
+  // PROVENANCE.md § clientData.hdsRescaledFrom: a change of type, content or streams drops a printed value the line
+  // does not state again
+  if (!Object.hasOwn(want.clientData, RESCALED_FROM_KEY)) Object.assign(cd, staleRescaledFromOf(stored, update));
   if (Object.keys(cd).length > 0) update.clientData = cd;
   return Object.keys(update).length > 0 ? update : null;
 }
