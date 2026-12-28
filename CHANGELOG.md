@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **`get_lab_result_stream`, a code an item owns (data-model 4.103.0, B-2026-12-26-1):** the guidance now says that a
+  result with no figure (`valueText` alone, `< LOQ`) stays a coded result on the residual stream, coded with that code,
+  like a unit the item lacks; and, when the item's stream is `consentOptIn` (serum hCG), that such a result is kept
+  aside and the person told, never written to the residual stream.
+
 ## [0.32.0] - 2026-12-28
 
 ### Added

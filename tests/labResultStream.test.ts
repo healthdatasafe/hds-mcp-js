@@ -10,8 +10,15 @@ const pack = {
     'body-blood-serum-glucose-random': {
       streamId: 'body-blood-serum-glucose-random', eventType: 'mass-concentration/mmol-l', type: 'number',
       references: { loinc: ['2345-7'] }
+    },
+    'body-blood-serum-hcg': {
+      streamId: 'body-blood-serum-hcg', eventType: 'concentration/iu-l', type: 'number',
+      references: { loinc: ['21198-7'] }
     }
   },
+  streams: [{ id: 'body', children: [{ id: 'body-blood', children: [
+    { id: 'body-blood-serum-glucose-random' }, { id: 'body-blood-serum-hcg', consentOptIn: true }
+  ] }] }],
   labResultThemes: {
     system: 'http://loinc.org',
     themes: { infection: { closed: false }, immunity: { closed: true }, drugs: { closed: false } },
@@ -65,8 +72,17 @@ test('get_lab_result_stream: a code an item owns goes to the item', async (t) =>
   mockPack(t);
   const { getLabResultStreamHandler } = await import('../src/tools/getLabResultStream.ts');
   const res = await getLabResultStreamHandler({ codedStream: 'blood', loincCodes: ['2345-7', ' 2345-7'] });
-  assert.match(res.content[0].text, /- 2345-7 → body-blood-serum-glucose-random: owned by the item "body-blood-serum-glucose-random": write it on that item/);
+  assert.match(res.content[0].text, /- 2345-7 → body-blood-serum-glucose-random: owned by the item "body-blood-serum-glucose-random": a result with a figure is written on that item/);
+  assert.match(res.content[0].text, /or a result with no figure \(valueText alone, "< LOQ", coded with this code\), goes to body-blood-coded, never to a theme stream\n/);
   assert.equal(res.content[0].text.match(/- 2345-7/g)?.length, 1, 'each code once');
+});
+
+test('get_lab_result_stream: a figure-less result of an opt-in item is kept aside (data-model 4.103.0)', async (t) => {
+  mockPack(t);
+  const { getLabResultStreamHandler } = await import('../src/tools/getLabResultStream.ts');
+  const text = (await getLabResultStreamHandler({ codedStream: 'blood', loincCodes: ['21198-7', '2345-7'] })).content[0].text;
+  assert.match(text, /- 21198-7 → body-blood-serum-hcg: .*; the item's stream is opt-in \(consentOptIn\): keep a result with no figure aside and tell the person, never body-blood-coded\n/);
+  assert.doesNotMatch(text.split('\n').find((l) => l.startsWith('- 2345-7')) ?? '', /opt-in/, 'only the opt-in item');
 });
 
 test('get_lab_result_stream: not a residual coded stream is refused, naming them', async (t) => {
