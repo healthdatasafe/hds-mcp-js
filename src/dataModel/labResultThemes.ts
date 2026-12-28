@@ -11,8 +11,10 @@ export interface LabResultRoute {
   stream: string;
   /** the code's theme in the table, when it lists the code */
   theme?: string;
-  /** the item that owns the code */
+  /** the item that owns the code, or guards it */
   item?: string;
+  /** data-model 4.104.0: the result follows an opt-in item and cannot go on it: keep it aside, write nothing */
+  keepAside?: boolean;
   why: string;
 }
 
@@ -42,33 +44,65 @@ function loincOwners (pack: DataModelPack): Map<string, string> {
   return owners;
 }
 
-/** Whether the pack's stream tree marks this stream `consentOptIn` */
-function isConsentOptIn (streams: unknown, id: string): boolean {
+/** Whether the pack's stream tree marks this stream, or an ancestor of it, `consentOptIn` */
+function isConsentOptIn (streams: unknown, id: string, inherited = false): boolean {
   for (const s of Array.isArray(streams) ? streams : []) {
-    if (s?.id === id) return s.consentOptIn === true;
-    if (isConsentOptIn(s?.children, id)) return true;
+    const optIn = inherited || s?.consentOptIn === true;
+    if (s?.id === id) return optIn;
+    if (isConsentOptIn(s?.children, id, optIn)) return true;
   }
   return false;
+}
+
+/** Each code an active item guards (`references.loincGuard`, data-model 4.104.0) → that item */
+function loincGuards (pack: DataModelPack): Map<string, string> {
+  const guards = new Map<string, string>();
+  for (const [key, item] of Object.entries(pack.items)) {
+    if (item.deprecated === true) continue;
+    const guard = (item as { references?: { loincGuard?: unknown } }).references?.loincGuard;
+    for (const c of Array.isArray(guard) ? guard : []) if (typeof c === 'string' && !guards.has(c)) guards.set(c, key);
+  }
+  return guards;
 }
 
 /** Where each code's result goes from this residual stream. */
 export function routeLabResults (pack: DataModelPack, table: LabResultThemes, codedStream: string, codes: string[]): LabResultRoute[] {
   const owners = loincOwners(pack);
+  const guards = loincGuards(pack);
   return codes.map((code) => {
     const owner = owners.get(code);
     if (owner != null) {
       const streamId = pack.items[owner].streamId;
-      // data-model 4.103.0 (BLOOD-CHEMISTRY.md § Results with no item of their own): a result with no figure stays coded
+      // data-model 4.103.0 / 4.104.0 (BLOOD-CHEMISTRY.md § Results with no item of their own)
+      if (isConsentOptIn(pack.streams, streamId)) {
+        return {
+          code,
+          stream: streamId,
+          item: owner,
+          keepAside: true,
+          why: `owned by the opt-in item "${owner}" (consentOptIn): a result with a figure in a unit it stores is written ` +
+            `on that item (get_item); any other (a unit the item lacks, no figure) is kept aside and the person told, ` +
+            `never written to ${codedStream} nor a theme stream`
+        };
+      }
       return {
         code,
         stream: streamId,
         item: owner,
         why: `owned by the item "${owner}": a result with a figure is written on that item (get_item), not as a coded ` +
           `result; only a unit the item lacks, or a result with no figure (valueText alone, "< LOQ", coded with this ` +
-          `code), goes to ${codedStream}, never to a theme stream` +
-          (isConsentOptIn(pack.streams, streamId)
-            ? `; the item's stream is opt-in (consentOptIn): keep a result with no figure aside and tell the person, never ${codedStream}`
-            : '')
+          `code), goes to ${codedStream}, never to a theme stream`
+      };
+    }
+    const guardedBy = guards.get(code);
+    if (guardedBy != null) {
+      return {
+        code,
+        stream: pack.items[guardedBy].streamId,
+        item: guardedBy,
+        keepAside: true,
+        why: `guarded by the opt-in item "${guardedBy}" (references.loincGuard): another form of its analyte, which it ` +
+          `does not store; keep the result aside and tell the person, never write it to ${codedStream} nor a theme stream`
       };
     }
     const stream = codedStreamFor(table, codedStream, code);

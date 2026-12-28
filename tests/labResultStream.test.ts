@@ -13,7 +13,7 @@ const pack = {
     },
     'body-blood-serum-hcg': {
       streamId: 'body-blood-serum-hcg', eventType: 'concentration/iu-l', type: 'number',
-      references: { loinc: ['21198-7'] }
+      references: { loinc: ['21198-7'], loincGuard: ['2118-8'] }
     }
   },
   streams: [{ id: 'body', children: [{ id: 'body-blood', children: [
@@ -77,12 +77,16 @@ test('get_lab_result_stream: a code an item owns goes to the item', async (t) =>
   assert.equal(res.content[0].text.match(/- 2345-7/g)?.length, 1, 'each code once');
 });
 
-test('get_lab_result_stream: a figure-less result of an opt-in item is kept aside (data-model 4.103.0)', async (t) => {
+test('get_lab_result_stream: an opt-in item keeps its interim, figure-less and guarded results aside (data-model 4.104.0)', async (t) => {
   mockPack(t);
   const { getLabResultStreamHandler } = await import('../src/tools/getLabResultStream.ts');
-  const text = (await getLabResultStreamHandler({ codedStream: 'blood', loincCodes: ['21198-7', '2345-7'] })).content[0].text;
-  assert.match(text, /- 21198-7 → body-blood-serum-hcg: .*; the item's stream is opt-in \(consentOptIn\): keep a result with no figure aside and tell the person, never body-blood-coded\n/);
+  const res = await getLabResultStreamHandler({ codedStream: 'blood', loincCodes: ['21198-7', '2118-8', '2345-7'] });
+  const text = res.content[0].text;
+  assert.match(text, /- 21198-7 → body-blood-serum-hcg: owned by the opt-in item "body-blood-serum-hcg" \(consentOptIn\): .* any other \(a unit the item lacks, no figure\) is kept aside and the person told, never written to body-blood-coded nor a theme stream\n/);
+  assert.match(text, /- 2118-8 → body-blood-serum-hcg: guarded by the opt-in item "body-blood-serum-hcg" \(references\.loincGuard\): .*keep the result aside/);
   assert.doesNotMatch(text.split('\n').find((l) => l.startsWith('- 2345-7')) ?? '', /opt-in/, 'only the opt-in item');
+  const routes = JSON.parse(res.content[1].text.replace(/^```json\n|\n```$/g, ''));
+  assert.deepEqual(routes.filter((r: { keepAside?: boolean }) => r.keepAside).map((r: { code: string }) => r.code), ['21198-7', '2118-8']);
 });
 
 test('get_lab_result_stream: not a residual coded stream is refused, naming them', async (t) => {
