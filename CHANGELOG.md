@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **`get_lab_result_stream`, opt-in analytes (data-model 4.104.0, B-2026-12-28-4):** a code owned by an opt-in item
+  (its stream or an ancestor `consentOptIn`, serum hCG) or guarded by one (`references.loincGuard`, the other
+  pregnancy forms of hCG) gets `keepAside: true`: a result that cannot go on the item (a unit it lacks, no figure, a
+  guarded code) is kept aside and the person told, never written to a coded stream. `consentOptIn` is now read on
+  ancestors too.
+
 ## [0.32.1] - 2026-12-28
 
 ### Changed
