@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.32.1] - 2026-12-28
+
 ### Changed
 
 - **`get_lab_result_stream`, a code an item owns (data-model 4.103.0, B-2026-12-26-1):** the guidance now says that a
