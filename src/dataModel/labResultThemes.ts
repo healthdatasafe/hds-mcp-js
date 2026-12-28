@@ -42,18 +42,33 @@ function loincOwners (pack: DataModelPack): Map<string, string> {
   return owners;
 }
 
+/** Whether the pack's stream tree marks this stream `consentOptIn` */
+function isConsentOptIn (streams: unknown, id: string): boolean {
+  for (const s of Array.isArray(streams) ? streams : []) {
+    if (s?.id === id) return s.consentOptIn === true;
+    if (isConsentOptIn(s?.children, id)) return true;
+  }
+  return false;
+}
+
 /** Where each code's result goes from this residual stream. */
 export function routeLabResults (pack: DataModelPack, table: LabResultThemes, codedStream: string, codes: string[]): LabResultRoute[] {
   const owners = loincOwners(pack);
   return codes.map((code) => {
     const owner = owners.get(code);
     if (owner != null) {
+      const streamId = pack.items[owner].streamId;
+      // data-model 4.103.0 (BLOOD-CHEMISTRY.md § Results with no item of their own): a result with no figure stays coded
       return {
         code,
-        stream: pack.items[owner].streamId,
+        stream: streamId,
         item: owner,
-        why: `owned by the item "${owner}": write it on that item (get_item), not as a coded result; only a unit the ` +
-          `item lacks goes to ${codedStream}, never to a theme stream`
+        why: `owned by the item "${owner}": a result with a figure is written on that item (get_item), not as a coded ` +
+          `result; only a unit the item lacks, or a result with no figure (valueText alone, "< LOQ", coded with this ` +
+          `code), goes to ${codedStream}, never to a theme stream` +
+          (isConsentOptIn(pack.streams, streamId)
+            ? `; the item's stream is opt-in (consentOptIn): keep a result with no figure aside and tell the person, never ${codedStream}`
+            : '')
       };
     }
     const stream = codedStreamFor(table, codedStream, code);
