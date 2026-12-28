@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-28
+
 ### Added
 - The `lab-report` import guide documents rescaled values (data-model 4.100.0 `number.rescale`, 4.101.0
   `clientData.hdsRescaledFrom`): a value printed in a unit the item does not offer but lists in `number.rescale` is
