@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Security
+
+- js-yaml 4.3.2 → 4.3.3 (dev), seccheck SS-2026-12-31-1 (GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w,
+  GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-2xrw-5p2q-h55j). Lockfile; nothing shipped changes.
+
 ## [0.33.0] - 2026-12-28
 
 ### Changed
